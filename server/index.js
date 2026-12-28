@@ -126,13 +126,13 @@ createServer(async (request, response) => {
        FROM bookings b
        JOIN rooms r ON r.id = b.room_id
        WHERE b.owner = ? AND b.room_id != ? AND b.date = ? AND b.status = 'booked'
-         AND b.start_time < ? AND b.end_time > ?`,
+         AND b.start_time = ?`,
     );
 
     if (!repeatWeekly) {
       const clash = clashStmt.get(roomId, date, endTime, startTime);
       if (clash) return send(response, 409, {error: 'Phòng đã có người đặt trong giờ này'});
-      const ownerClash = ownerClashStmt.get(owner, roomId, date, endTime, startTime);
+      const ownerClash = ownerClashStmt.get(owner, roomId, date, startTime);
       if (ownerClash) {
         return send(response, 409, {
           error: `${owner} đã có lịch "${ownerClash.title}" tại ${ownerClash.roomName} trùng giờ (${ownerClash.startTime}–${ownerClash.endTime}) ngày ${formatDateVN(date)}. Mỗi người không thể giữ hai phòng cùng giờ.`,
@@ -153,7 +153,7 @@ createServer(async (request, response) => {
     const ownerConflictDetails = [];
     const availableDates = [];
     for (const candidateDate of candidateDates) {
-      const ownerClash = ownerClashStmt.get(owner, roomId, candidateDate, endTime, startTime);
+      const ownerClash = ownerClashStmt.get(owner, roomId, candidateDate, startTime);
       if (ownerClash) {
         ownerConflictDetails.push({
           date: candidateDate,
